@@ -16,11 +16,7 @@ https://mojikurabe.pages.dev/
 
 ## 公開
 
-Cloudflare Pages のプロジェクト `mojikurabe` に `site/` を上げています。
-
-```sh
-npx wrangler pages deploy site --project-name mojikurabe --branch main
-```
+Cloudflare Pages のプロジェクト `mojikurabe` をこのリポジトリにつないでいます。main に push すると `site/` がそのまま https://mojikurabe.pages.dev/ に出ます（ビルドはありません）。
 
 ## ライセンス
 
