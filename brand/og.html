@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;width:1200px;height:630px;background:#008080;font-family:system-ui,"Hiragino Kaku Gothic ProN",sans-serif;display:grid;place-items:center}
+:root{--raised:inset -2px -2px #0a0a0a,inset 2px 2px #fff,inset -4px -4px #808080,inset 4px 4px #dfdfdf;--sunken:inset -2px -2px #fff,inset 2px 2px #808080,inset -4px -4px #dfdfdf,inset 4px 4px #0a0a0a}
+.win{width:1080px;background:#c0c0c0;box-shadow:var(--raised);padding:6px}
+.title{background:#000080;color:#fff;font-weight:bold;font-size:44px;padding:8px 18px}
+.lead{font-size:30px;padding:18px 18px 8px;color:#000}
+.panes{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px}
+.pane{box-shadow:var(--raised);padding:6px}.pane b{display:block;background:#000080;color:#fff;font-size:24px;padding:3px 12px}.pane b.off{background:#808080;color:#c0c0c0}
+.paper{background:#fff;box-shadow:var(--sunken);margin-top:6px;padding:40px 22px;font-size:38px;line-height:1.6;white-space:nowrap;color:#151515;min-height:0}
+del{color:#41170b;background:#ffb58e;text-decoration:line-through #89300d 3px}ins{color:#062f28;background:#81dbb9;text-decoration:underline #075645 4px;text-underline-offset:6px}
+.foot{font-size:24px;padding:4px 18px 12px;color:#202020}
+</style>
+<div class="win"><div class="title">文字くらべ</div>
+<div class="lead">原文と修正版を並べて、変えた文字に色を付けます</div>
+<div class="panes"><div class="pane"><b class="off">原文</b><div class="paper">電車で<del>は</del>仕事ができ<del>ない</del>。</div></div>
+<div class="pane"><b>修正版</b><div class="paper">電車で<ins>も</ins>仕事ができ<ins>る</ins>。</div></div></div>
+<div class="foot">ローカル処理 · データ送信なし</div></div>

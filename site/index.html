@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文字くらべ｜文章の差分を左右で比較</title>
+<meta name="description" content="原文と修正版を左右に並べ、削除した文字をオレンジ、追加した文字を緑で表示する校正ツールです。入力した文章はブラウザの中だけで比べ、外部には送信しません。">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mojikurabe.pages.dev/">
+<meta property="og:title" content="文字くらべ｜文章の差分を左右で比較">
+<meta property="og:description" content="原文と修正版を左右に並べ、削除した文字をオレンジ、追加した文字を緑で表示する校正ツールです。入力した文章はブラウザの中だけで比べ、外部には送信しません。">
+<meta property="og:image" content="https://mojikurabe.pages.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5f0;color:#262c28;font:16px/1.6 system-ui,sans-serif}
+main{max-width:1500px;margin:auto;padding:clamp(12px,3vw,44px)}header,section>div.bar,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:2px solid #285747;margin-bottom:22px}h1{font:600 clamp(24px,4vw,36px)/1.3 serif;margin:0 0 12px}small,output{color:#515f56}
+.grid,.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.grid{gap:12px}.editor{min-width:0}
+label,h2{font-weight:650;font-size:18px}textarea{display:block;width:100%;height:34vh;min-height:150px;margin:6px 0 12px;padding:14px;border:1px solid #adb8af;border-radius:5px;font:16px/1.8 system-ui,sans-serif;resize:vertical;background:white;color:inherit}textarea:focus-visible,button:focus-visible{outline:3px solid #438469}
+button{padding:6px 12px;font:inherit;background:white;border:1px solid #a7b4aa;border-radius:5px;color:inherit;cursor:pointer}button:disabled{opacity:.5;cursor:default}.primary{background:#245943;color:white}.actions{justify-content:flex-end}
+section{margin-top:24px;border-top:1px solid #bdc7be}.row{background:white;border-bottom:1px solid #d9dfd9}.cell{padding:6px 12px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:2em}.cell+ .cell{border-left:1px solid #d9dfd9}.minus{background:#fff1ef}.plus{background:#eaf6ef}del{background:#ffcdc7}ins{background:#b8e6c9;text-decoration:underline}.hide-same .same{display:none}
+
+:root { --paper: #fffdf2; --ink: #293c32; --rule: #718778; --tab: #ffc18b; }
+body {
+  color: var(--ink);
+  background-color: #dfe9e3;
+  background-image: linear-gradient(#b7cfc4 1px, transparent 1px),
+                    linear-gradient(90deg, #b7cfc4 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+header { border-bottom: 3px double var(--ink); }
+h1 { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 800; letter-spacing: .06em; }
+header small { background: #dfe9e3; color: var(--ink); }
+.grid { gap: clamp(8px, 2vw, 24px); }
+.editor, section {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  box-shadow: 3px 4px #8ca598;
+}
+.editor { padding: clamp(8px, 1.4vw, 20px); }
+.editor label { display: inline-block; padding: 0 14px; background: var(--tab); }
+textarea { border: 0; border-radius: 0; padding: 8px 2px; margin-bottom: 0; background: var(--paper); }
+.actions { margin-top: 14px; }
+button { border-radius: 1px; border-color: var(--rule); background: var(--paper); }
+.primary { background: #294e3c; }
+.bar { padding: 4px 14px; border-bottom: 1px solid var(--rule); }
+.bar h2 { font-family: serif; margin: 8px 0; }
+.row { background: var(--paper); }
+del { text-decoration-color: #793b34; text-decoration-thickness: 2px; }
+#result { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(8px,2vw,24px); }
+.proof { padding:12px; min-width:0; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.8; }
+.proof + .proof { border-left:1px solid #c6cec3; }
+.proof del, .legend del { color:#41170b; background:#ffb58e; text-decoration:line-through solid #89300d 1px; }
+.proof ins, .legend ins { color:#062f28; background:#81dbb9; text-decoration:underline solid #075645 2px; text-underline-offset:2px; }
+.diff-heading,.legend { display:inline-flex; align-items:center; gap:10px; }
+.legend { gap:6px; font-size:14px; }
+.legend del,.legend ins { padding:0 5px; }
+
+header small a { color:inherit; text-underline-offset:2px; }
+header small a:hover { text-decoration-thickness:2px; opacity:.8; }
+.theme-label { display:flex; align-items:center; gap:8px; font:inherit; }
+#theme { padding:5px; font:inherit; color:#202820; background:white; }
+body[data-theme="windows"] { --paper:white; --ink:#151515; background:#008080; }
+body[data-theme="windows"] main { background:#c0c0c0; margin:12px auto; border:3px outset #ddd; }
+body[data-theme="windows"] header { background:#000080; color:white; padding:5px 10px; border:0; }
+body[data-theme="windows"] h1, body[data-theme="windows"] h2 { font-family:system-ui,sans-serif; letter-spacing:0; margin:0; }
+body[data-theme="windows"] header small { background:transparent; color:white; }
+body[data-theme="windows"] .editor, body[data-theme="windows"] section { padding:4px; border:2px outset #eee; background:#c0c0c0; box-shadow:none; }
+body[data-theme="windows"] .editor label { display:block; background:#000080; color:white; padding:2px 8px; }
+body[data-theme="windows"] textarea, body[data-theme="windows"] #result { border:2px inset #ddd; background:white; }
+body[data-theme="windows"] textarea { padding:10px; }
+body[data-theme="windows"] button { background:#c0c0c0; color:black; border:2px outset #eee; }
+body[data-theme="windows"] button:active { border-style:inset; }
+body[data-theme="windows"] { --face:#c0c0c0; --hi:#fff; --lite:#dfdfdf; --shadow:#808080; --dark:#0a0a0a;
+  --raised: inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shadow), inset 2px 2px var(--lite);
+  --sunken: inset -1px -1px var(--hi), inset 1px 1px var(--shadow), inset -2px -2px var(--lite), inset 2px 2px var(--dark);
+  font: 14px/1.6 system-ui,sans-serif; }
+body[data-theme="windows"] main { max-width:1500px; padding:3px; border:0; box-shadow:var(--raised); background:var(--face); }
+body[data-theme="windows"] header { padding:2px 3px 2px 6px; margin-bottom:0; min-height:24px; }
+body[data-theme="windows"] h1 { font-size:16px; font-weight:bold; line-height:1.5; }
+body[data-theme="windows"] header small { font-size:13px; margin-right:auto; padding-left:12px; opacity:.85; }
+body[data-theme="windows"] .theme-label { font-size:13px; }
+body[data-theme="windows"] #theme { appearance:none; -webkit-appearance:none; border:0; border-radius:0; box-shadow:var(--sunken); padding:3px 24px 3px 5px; font-size:13px; color:#000;
+  background: linear-gradient(var(--face),var(--face)) right 2px top 2px/16px calc(100% - 4px) no-repeat, white; }
+body[data-theme="windows"] .theme-label { position:relative; }
+body[data-theme="windows"] .theme-label::after { content:"▼"; position:absolute; right:2px; top:2px; bottom:2px; width:16px; display:grid; place-items:center; font-size:8px; color:#000; box-shadow:var(--raised); pointer-events:none; }
+body[data-theme="windows"] .grid { gap:6px; padding:6px 3px 0; }
+body[data-theme="windows"] .editor, body[data-theme="windows"] section { border:0; padding:3px; box-shadow:var(--raised); }
+body[data-theme="windows"] .editor label { font-size:14px; font-weight:bold; line-height:1.6; background:var(--shadow); color:var(--face); padding:1px 6px; }
+body[data-theme="windows"] .editor:focus-within label { background:#000080; color:white; }
+body[data-theme="windows"] textarea, body[data-theme="windows"] #result { border:0; border-radius:0; box-shadow:var(--sunken); margin:3px 0 0; }
+body[data-theme="windows"] textarea { padding:8px 10px; font:16px/1.8 system-ui,sans-serif; }
+body[data-theme="windows"] textarea:focus-visible { outline:0; }
+body[data-theme="windows"] .actions { margin:8px 3px; gap:6px; }
+body[data-theme="windows"] button { min-width:88px; height:28px; padding:0 12px; border:0; border-radius:0; box-shadow:var(--raised); font-size:13px; }
+body[data-theme="windows"] button.primary { outline:1px solid #000; outline-offset:0; background:var(--face); color:#000; }
+body[data-theme="windows"] button:hover { background:#cfcfcf; }
+body[data-theme="windows"] button:active:not(:disabled) { box-shadow:var(--sunken); padding-top:2px; padding-left:14px; }
+body[data-theme="windows"] button:focus-visible { outline:1px dotted #000; outline-offset:-5px; }
+body[data-theme="windows"] button:disabled { opacity:1; color:var(--shadow); text-shadow:1px 1px var(--hi); }
+body[data-theme="windows"] section { margin:0 3px 3px; }
+body[data-theme="windows"] .bar { border:0; padding:2px 4px; }
+body[data-theme="windows"] .bar h2 { font-size:14px; font-weight:bold; margin:0; }
+body[data-theme="windows"] #status { box-shadow:inset 1px 1px var(--shadow), inset -1px -1px var(--hi); padding:1px 8px; color:#000; min-width:9em; }
+body[data-theme="windows"] .bar label { font-size:13px !important; display:flex; align-items:center; gap:5px; }
+body[data-theme="windows"] #only { appearance:none; -webkit-appearance:none; width:13px; height:13px; margin:0; background:white; box-shadow:var(--sunken); display:grid; place-items:center; }
+body[data-theme="windows"] #only:checked::before { content:"✓"; font:bold 11px/1 sans-serif; color:#000; }
+body[data-theme="windows"] #result .proof { font:16px/1.8 system-ui,sans-serif; }
+body[data-theme="windows"] ::-webkit-scrollbar { width:16px; height:16px; }
+body[data-theme="windows"] ::-webkit-scrollbar-track { background: repeating-conic-gradient(var(--face) 0 25%, white 0 50%) 0 0/2px 2px; }
+body[data-theme="windows"] ::-webkit-scrollbar-thumb { background:var(--face); box-shadow:var(--raised); }
+body[data-theme="windows"] ::-webkit-scrollbar-corner { background:var(--face); }
+</style>
+<body data-theme="windows">
+<main>
+<header><h1>文字くらべ</h1><small>ローカル処理 · データ送信なし · <a href="https://github.com/mah666hhh/mojikurabe" target="_blank" rel="noopener">ソースコード（GitHub）</a></small><label class="theme-label" for="theme">テーマ<select id="theme"><option value="windows" selected>1996年・Windows風</option><option value="board">1976年・編集部の割付台</option></select></label></header>
+<div class="grid">
+<div class="editor"><label for="original">原文</label><textarea id="original" placeholder="訂正したい文章を貼り付け" spellcheck="false"></textarea></div>
+<div class="editor"><label for="revision">修正版</label><textarea id="revision" placeholder="ここで文章を修正" spellcheck="false"></textarea></div>
+</div>
+<div class="actions"><button id="start">原文を右にコピー</button><button class="primary" id="save">修正版を保存</button></div>
+<section><div class="bar"><div class="diff-heading"><h2>差分</h2><span class="legend" role="group" aria-label="差分の凡例"><del>削除</del><ins>追加</ins></span></div><output id="status" aria-live="polite"></output><label style="font-size:14px"><input id="only" type="checkbox"> 変更行だけ表示</label></div><div id="result"></div></section>
+</main>
+<script>
+/* jsdiff
+BSD 3-Clause License
+
+Copyright (c) 2009-2015, Kevin Decker <kpdecker@gmail.com>
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+*/
+!function(e,n){"object"==typeof exports&&"undefined"!=typeof module?n(exports):"function"==typeof define&&define.amd?define(["exports"],n):n((e=e||self).Diff={})}(this,function(e){"use strict";function t(){}t.prototype={diff:function(s,a,e){var n,t=2<arguments.length&&void 0!==e?e:{},r=t.callback;"function"==typeof t&&(r=t,t={}),this.options=t;var u=this;function d(e){return r?(setTimeout(function(){r(void 0,e)},0),!0):e}s=this.castInput(s),a=this.castInput(a),s=this.removeEmpty(this.tokenize(s));var f=(a=this.removeEmpty(this.tokenize(a))).length,c=s.length,p=1,i=f+c;t.maxEditLength&&(i=Math.min(i,t.maxEditLength));var o=null!==(n=t.timeout)&&void 0!==n?n:1/0,l=Date.now()+o,h=[{oldPos:-1,lastComponent:void 0}],v=this.extractCommon(h[0],a,s,0);if(h[0].oldPos+1>=c&&f<=v+1)return d([{value:this.join(a),count:a.length}]);var m=-1/0,g=1/0;function w(){for(var e=Math.max(m,-p);e<=Math.min(g,p);e+=2){var n=void 0,t=h[e-1],r=h[e+1];t&&(h[e-1]=void 0);var i,o=!1;r&&(i=r.oldPos-e,o=r&&0<=i&&i<f);var l=t&&t.oldPos+1<c;if(o||l){if(n=!l||o&&t.oldPos+1<r.oldPos?u.addToPath(r,!0,void 0,0):u.addToPath(t,void 0,!0,1),v=u.extractCommon(n,a,s,e),n.oldPos+1>=c&&f<=v+1)return d(function(e,n,t,r,i){var o,l=[];for(;n;)l.push(n),o=n.previousComponent,delete n.previousComponent,n=o;l.reverse();for(var s=0,a=l.length,u=0,d=0;s<a;s++){var f,c,p=l[s];p.removed?(p.value=e.join(r.slice(d,d+p.count)),d+=p.count,s&&l[s-1].added&&(f=l[s-1],l[s-1]=l[s],l[s]=f)):(!p.added&&i?(c=(c=t.slice(u,u+p.count)).map(function(e,n){var t=r[d+n];return t.length>e.length?t:e}),p.value=e.join(c)):p.value=e.join(t.slice(u,u+p.count)),u+=p.count,p.added||(d+=p.count))}var h=l[a-1];1<a&&"string"==typeof h.value&&(h.added||h.removed)&&e.equals("",h.value)&&(l[a-2].value+=h.value,l.pop());return l}(u,n.lastComponent,a,s,u.useLongestToken));(h[e]=n).oldPos+1>=c&&(g=Math.min(g,e-1)),f<=v+1&&(m=Math.max(m,e+1))}else h[e]=void 0}p++}if(r)!function e(){setTimeout(function(){return i<p||Date.now()>l?r():void(w()||e())},0)}();else for(;p<=i&&Date.now()<=l;){var y=w();if(y)return y}},addToPath:function(e,n,t,r){var i=e.lastComponent;return i&&i.added===n&&i.removed===t?{oldPos:e.oldPos+r,lastComponent:{count:i.count+1,added:n,removed:t,previousComponent:i.previousComponent}}:{oldPos:e.oldPos+r,lastComponent:{count:1,added:n,removed:t,previousComponent:i}}},extractCommon:function(e,n,t,r){for(var i=n.length,o=t.length,l=e.oldPos,s=l-r,a=0;s+1<i&&l+1<o&&this.equals(n[s+1],t[l+1]);)s++,l++,a++;return a&&(e.lastComponent={count:a,previousComponent:e.lastComponent}),e.oldPos=l,s},equals:function(e,n){return this.options.comparator?this.options.comparator(e,n):e===n||this.options.ignoreCase&&e.toLowerCase()===n.toLowerCase()},removeEmpty:function(e){for(var n=[],t=0;t<e.length;t++)e[t]&&n.push(e[t]);return n},castInput:function(e){return e},tokenize:function(e){return e.split("")},join:function(e){return e.join("")}};var r=new t;function i(e,n){if("function"==typeof e)n.callback=e;else if(e)for(var t in e)e.hasOwnProperty(t)&&(n[t]=e[t]);return n}var o=/^[A-Za-z\xC0-\u02C6\u02C8-\u02D7\u02DE-\u02FF\u1E00-\u1EFF]+$/,l=/\S/,s=new t;s.equals=function(e,n){return this.options.ignoreCase&&(e=e.toLowerCase(),n=n.toLowerCase()),e===n||this.options.ignoreWhitespace&&!l.test(e)&&!l.test(n)},s.tokenize=function(e){for(var n=e.split(/([^\S\r\n]+|[()[\]{}'"\r\n]|\b)/),t=0;t<n.length-1;t++)!n[t+1]&&n[t+2]&&o.test(n[t])&&o.test(n[t+2])&&(n[t]+=n[t+2],n.splice(t+1,2),t--);return n};var a=new t;function L(e,n,t){return a.diff(e,n,t)}a.tokenize=function(e){this.options.stripTrailingCr&&(e=e.replace(/\r\n/g,"\n"));var n=[],t=e.split(/(\n|\r\n)/);t[t.length-1]||t.pop();for(var r=0;r<t.length;r++){var i=t[r];r%2&&!this.options.newlineIsToken?n[n.length-1]+=i:(this.options.ignoreWhitespace&&(i=i.trim()),n.push(i))}return n};var u=new t;u.tokenize=function(e){return e.split(/(\S.+?[.!?])(?=\s+|$)/)};var d=new t;function f(e){return(f="function"==typeof Symbol&&"symbol"==typeof Symbol.iterator?function(e){return typeof e}:function(e){return e&&"function"==typeof Symbol&&e.constructor===Symbol&&e!==Symbol.prototype?"symbol":typeof e})(e)}function n(n,e){var t,r=Object.keys(n);return Object.getOwnPropertySymbols&&(t=Object.getOwnPropertySymbols(n),e&&(t=t.filter(function(e){return Object.getOwnPropertyDescriptor(n,e).enumerable})),r.push.apply(r,t)),r}function c(i){for(var e=1;e<arguments.length;e++){var o=null!=arguments[e]?arguments[e]:{};e%2?n(Object(o),!0).forEach(function(e){var n,t,r;n=i,r=o[t=e],t in n?Object.defineProperty(n,t,{value:r,enumerable:!0,configurable:!0,writable:!0}):n[t]=r}):Object.getOwnPropertyDescriptors?Object.defineProperties(i,Object.getOwnPropertyDescriptors(o)):n(Object(o)).forEach(function(e){Object.defineProperty(i,e,Object.getOwnPropertyDescriptor(o,e))})}return i}function x(e){return function(e){if(Array.isArray(e))return p(e)}(e)||function(e){if("undefined"!=typeof Symbol&&Symbol.iterator in Object(e))return Array.from(e)}(e)||function(e,n){if(!e)return;if("string"==typeof e)return p(e,n);var t=Object.prototype.toString.call(e).slice(8,-1);"Object"===t&&e.constructor&&(t=e.constructor.name);if("Map"===t||"Set"===t)return Array.from(e);if("Arguments"===t||/^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t))return p(e,n)}(e)||function(){throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.")}()}function p(e,n){(null==n||n>e.length)&&(n=e.length);for(var t=0,r=new Array(n);t<n;t++)r[t]=e[t];return r}d.tokenize=function(e){return e.split(/([{}:;,]|\s+)/)};var h=Object.prototype.toString,v=new t;function m(e,n,t,r,i){var o,l;for(n=n||[],t=t||[],r&&(e=r(i,e)),o=0;o<n.length;o+=1)if(n[o]===e)return t[o];if("[object Array]"===h.call(e)){for(n.push(e),l=new Array(e.length),t.push(l),o=0;o<e.length;o+=1)l[o]=m(e[o],n,t,r,i);return n.pop(),t.pop(),l}if(e&&e.toJSON&&(e=e.toJSON()),"object"===f(e)&&null!==e){n.push(e),l={},t.push(l);var s,a=[];for(s in e)e.hasOwnProperty(s)&&a.push(s);for(a.sort(),o=0;o<a.length;o+=1)l[s=a[o]]=m(e[s],n,t,r,s);n.pop(),t.pop()}else l=e;return l}v.useLongestToken=!0,v.tokenize=a.tokenize,v.castInput=function(e){var n=this.options,t=n.undefinedReplacement,r=n.stringifyReplacer,i=void 0===r?function(e,n){return void 0===n?t:n}:r;return"string"==typeof e?e:JSON.stringify(m(e,null,null,i),i,"  ")},v.equals=function(e,n){return t.prototype.equals.call(v,e.replace(/,([\r\n])/g,"$1"),n.replace(/,([\r\n])/g,"$1"))};var g=new t;function C(e){var l=1<arguments.length&&void 0!==arguments[1]?arguments[1]:{},s=e.split(/\r\n|[\n\v\f\r\x85]/),a=e.match(/\r\n|[\n\v\f\r\x85]/g)||[],i=[],u=0;function n(){var e={};for(i.push(e);u<s.length;){var n=s[u];if(/^(\-\-\-|\+\+\+|@@)\s/.test(n))break;var t=/^(?:Index:|diff(?: -r \w+)+)\s+(.+?)\s*$/.exec(n);t&&(e.index=t[1]),u++}for(o(e),o(e),e.hunks=[];u<s.length;){var r=s[u];if(/^(Index:|diff|\-\-\-|\+\+\+)\s/.test(r))break;if(/^@@/.test(r))e.hunks.push(function(){var e=u,n=s[u++].split(/@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/),t={oldStart:+n[1],oldLines:void 0===n[2]?1:+n[2],newStart:+n[3],newLines:void 0===n[4]?1:+n[4],lines:[],linedelimiters:[]};0===t.oldLines&&(t.oldStart+=1);0===t.newLines&&(t.newStart+=1);for(var r=0,i=0;u<s.length&&!(0===s[u].indexOf("--- ")&&u+2<s.length&&0===s[u+1].indexOf("+++ ")&&0===s[u+2].indexOf("@@"));u++){var o=0==s[u].length&&u!=s.length-1?" ":s[u][0];if("+"!==o&&"-"!==o&&" "!==o&&"\\"!==o)break;t.lines.push(s[u]),t.linedelimiters.push(a[u]||"\n"),"+"===o?r++:"-"===o?i++:" "===o&&(r++,i++)}r||1!==t.newLines||(t.newLines=0);i||1!==t.oldLines||(t.oldLines=0);if(l.strict){if(r!==t.newLines)throw new Error("Added line count did not match for hunk at line "+(e+1));if(i!==t.oldLines)throw new Error("Removed line count did not match for hunk at line "+(e+1))}return t}());else{if(r&&l.strict)throw new Error("Unknown line "+(u+1)+" "+JSON.stringify(r));u++}}}function o(e){var n,t,r,i=/^(---|\+\+\+)\s+(.*)$/.exec(s[u]);i&&(n="---"===i[1]?"old":"new",r=(t=i[2].split("\t",2))[0].replace(/\\\\/g,"\\"),/^".*"$/.test(r)&&(r=r.substr(1,r.length-2)),e[n+"FileName"]=r,e[n+"Header"]=(t[1]||"").trim(),u++)}for(;u<s.length;)n();return i}function w(e,n){var t=2<arguments.length&&void 0!==arguments[2]?arguments[2]:{};if("string"==typeof n&&(n=C(n)),Array.isArray(n)){if(1<n.length)throw new Error("applyPatch only works with a single input.");n=n[0]}var r,i,l=e.split(/\r\n|[\n\v\f\r\x85]/),o=e.match(/\r\n|[\n\v\f\r\x85]/g)||[],s=n.hunks,a=t.compareLine||function(e,n,t,r){return n===r},u=0,d=t.fuzzFactor||0,f=0,c=0;for(var p=0;p<s.length;p++){for(var h=s[p],v=l.length-h.oldLines,m=0,g=c+h.oldStart-1,w=function(n,t,r){var i=!0,o=!1,l=!1,s=1;return function e(){if(i&&!l){if(o?s++:i=!1,n+s<=r)return s;l=!0}if(!o)return l||(i=!0),t<=n-s?-s++:(o=!0,e())}}(g,f,v);void 0!==m;m=w())if(function(e,n){for(var t=0;t<e.lines.length;t++){var r=e.lines[t],i=0<r.length?r[0]:" ",o=0<r.length?r.substr(1):r;if(" "===i||"-"===i){if(!a(n+1,l[n],i,o)&&d<++u)return;n++}}return 1}(h,g+m)){h.offset=c+=m;break}if(void 0===m)return!1;f=h.offset+h.oldStart+h.oldLines}for(var y=0,L=0;L<s.length;L++){var x=s[L],S=x.oldStart+x.offset+y-1;y+=x.newLines-x.oldLines;for(var b=0;b<x.lines.length;b++){var k,F=x.lines[b],N=0<F.length?F[0]:" ",P=0<F.length?F.substr(1):F,j=x.linedelimiters&&x.linedelimiters[b]||"\n";" "===N?S++:"-"===N?(l.splice(S,1),o.splice(S,1)):"+"===N?(l.splice(S,0,P),o.splice(S,0,j),S++):"\\"===N&&("+"===(k=x.lines[b-1]?x.lines[b-1][0]:null)?r=!0:"-"===k&&(i=!0))}}if(r)for(;!l[l.length-1];)l.pop(),o.pop();else i&&(l.push(""),o.push("\n"));for(var O=0;O<l.length-1;O++)l[O]=l[O]+o[O];return l.join("")}function y(e,n,u,d,t,r,f){void 0===(f=f||{}).context&&(f.context=4);var c=L(u,d,f);if(c){c.push({value:"",lines:[]});for(var p=[],h=0,v=0,m=[],g=1,w=1,i=0;i<c.length;i++)!function(e){var n,t,r,i,o,l,s=c[e],a=s.lines||s.value.replace(/\n$/,"").split("\n");s.lines=a,s.added||s.removed?(h||(n=c[e-1],h=g,v=w,n&&(m=0<f.context?y(n.lines.slice(-f.context)):[],h-=m.length,v-=m.length)),m.push.apply(m,x(a.map(function(e){return(s.added?"+":"-")+e}))),s.added?w+=a.length:g+=a.length):(h&&(a.length<=2*f.context&&e<c.length-2?m.push.apply(m,x(y(a))):(t=Math.min(a.length,f.context),m.push.apply(m,x(y(a.slice(0,t)))),r={oldStart:h,oldLines:g-h+t,newStart:v,newLines:w-v+t,lines:m},e>=c.length-2&&a.length<=f.context&&(i=/\n$/.test(u),o=/\n$/.test(d),l=0==a.length&&m.length>r.oldLines,!i&&l&&0<u.length&&m.splice(r.oldLines,0,"\\ No newline at end of file"),(i||l)&&o||m.push("\\ No newline at end of file")),p.push(r),v=h=0,m=[])),g+=a.length,w+=a.length)}(i);return{oldFileName:e,newFileName:n,oldHeader:t,newHeader:r,hunks:p}}function y(e){return e.map(function(e){return" "+e})}}function S(e){if(Array.isArray(e))return e.map(S).join("\n");var n=[];e.oldFileName==e.newFileName&&n.push("Index: "+e.oldFileName),n.push("==================================================================="),n.push("--- "+e.oldFileName+(void 0===e.oldHeader?"":"\t"+e.oldHeader)),n.push("+++ "+e.newFileName+(void 0===e.newHeader?"":"\t"+e.newHeader));for(var t=0;t<e.hunks.length;t++){var r=e.hunks[t];0===r.oldLines&&--r.oldStart,0===r.newLines&&--r.newStart,n.push("@@ -"+r.oldStart+","+r.oldLines+" +"+r.newStart+","+r.newLines+" @@"),n.push.apply(n,r.lines)}return n.join("\n")+"\n"}function b(e,n,t,r,i,o,l){return S(y(e,n,t,r,i,o,l))}function k(e,n){if(n.length>e.length)return!1;for(var t=0;t<n.length;t++)if(n[t]!==e[t])return!1;return!0}function F(e){var n=function r(e){var i=0;var o=0;e.forEach(function(e){var n,t;"string"!=typeof e?(n=r(e.mine),t=r(e.theirs),void 0!==i&&(n.oldLines===t.oldLines?i+=n.oldLines:i=void 0),void 0!==o&&(n.newLines===t.newLines?o+=n.newLines:o=void 0)):(void 0===o||"+"!==e[0]&&" "!==e[0]||o++,void 0===i||"-"!==e[0]&&" "!==e[0]||i++)});return{oldLines:i,newLines:o}}(e.lines),t=n.oldLines,r=n.newLines;void 0!==t?e.oldLines=t:delete e.oldLines,void 0!==r?e.newLines=r:delete e.newLines}function N(e,n){if("string"!=typeof e)return e;if(/^@@/m.test(e)||/^Index:/m.test(e))return C(e)[0];if(!n)throw new Error("Must provide a base reference or pass in a patch");return y(void 0,void 0,n,e)}function P(e){return e.newFileName&&e.newFileName!==e.oldFileName}function j(e,n,t){return n===t?n:(e.conflict=!0,{mine:n,theirs:t})}function O(e,n){return e.oldStart<n.oldStart&&e.oldStart+e.oldLines<n.oldStart}function H(e,n){return{oldStart:e.oldStart,oldLines:e.oldLines,newStart:e.newStart+n,newLines:e.newLines,lines:e.lines}}function A(e,n,t,r){var i,o=M(n),l=function(e,n){var t=[],r=[],i=0,o=!1,l=!1;for(;i<n.length&&e.index<e.lines.length;){var s=e.lines[e.index],a=n[i];if("+"===a[0])break;if(o=o||" "!==s[0],r.push(a),i++,"+"===s[0])for(l=!0;"+"===s[0];)t.push(s),s=e.lines[++e.index];a.substr(1)===s.substr(1)?(t.push(s),e.index++):l=!0}"+"===(n[i]||"")[0]&&o&&(l=!0);if(l)return t;for(;i<n.length;)r.push(n[i++]);return{merged:r,changes:t}}(t,o);l.merged?(i=e.lines).push.apply(i,x(l.merged)):E(e,r?l:o,r?o:l)}function E(e,n,t){e.conflict=!0,e.lines.push({conflict:!0,mine:n,theirs:t})}function z(e,n,t){for(;n.offset<t.offset&&n.index<n.lines.length;){var r=n.lines[n.index++];e.lines.push(r),n.offset++}}function T(e,n){for(;n.index<n.lines.length;){var t=n.lines[n.index++];e.lines.push(t)}}function M(e){for(var n=[],t=e.lines[e.index][0];e.index<e.lines.length;){var r=e.lines[e.index];if("-"===t&&"+"===r[0]&&(t="+"),t!==r[0])break;n.push(r),e.index++}return n}function D(e){return e.reduce(function(e,n){return e&&"-"===n[0]},!0)}function I(e,n,t){for(var r=0;r<t;r++){var i=n[n.length-t+r].substr(1);if(e.lines[e.index+r]!==" "+i)return}return e.index+=t,1}g.tokenize=function(e){return e.slice()},g.join=g.removeEmpty=function(e){return e},e.Diff=t,e.applyPatch=w,e.applyPatches=function(e,o){"string"==typeof e&&(e=C(e));var n=0;!function r(){var i=e[n++];if(!i)return o.complete();o.loadFile(i,function(e,n){if(e)return o.complete(e);var t=w(n,i,o);o.patched(i,t,function(e){return e?o.complete(e):void r()})})}()},e.canonicalize=m,e.convertChangesToDMP=function(e){for(var n,t,r=[],i=0;i<e.length;i++)t=(n=e[i]).added?1:n.removed?-1:0,r.push([t,n.value]);return r},e.convertChangesToXML=function(e){for(var n,t=[],r=0;r<e.length;r++){var i=e[r];i.added?t.push("<ins>"):i.removed&&t.push("<del>"),t.push((n=i.value,n.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"))),i.added?t.push("</ins>"):i.removed&&t.push("</del>")}return t.join("")},e.createPatch=function(e,n,t,r,i,o){return b(e,e,n,t,r,i,o)},e.createTwoFilesPatch=b,e.diffArrays=function(e,n,t){return g.diff(e,n,t)},e.diffChars=function(e,n,t){return r.diff(e,n,t)},e.diffCss=function(e,n,t){return d.diff(e,n,t)},e.diffJson=function(e,n,t){return v.diff(e,n,t)},e.diffLines=L,e.diffSentences=function(e,n,t){return u.diff(e,n,t)},e.diffTrimmedLines=function(e,n,t){var r=i(t,{ignoreWhitespace:!0});return a.diff(e,n,r)},e.diffWords=function(e,n,t){return t=i(t,{ignoreWhitespace:!0}),s.diff(e,n,t)},e.diffWordsWithSpace=function(e,n,t){return s.diff(e,n,t)},e.formatPatch=S,e.merge=function(e,n,t){e=N(e,t),n=N(n,t);var r={};(e.index||n.index)&&(r.index=e.index||n.index),(e.newFileName||n.newFileName)&&(P(e)?P(n)?(r.oldFileName=j(r,e.oldFileName,n.oldFileName),r.newFileName=j(r,e.newFileName,n.newFileName),r.oldHeader=j(r,e.oldHeader,n.oldHeader),r.newHeader=j(r,e.newHeader,n.newHeader)):(r.oldFileName=e.oldFileName,r.newFileName=e.newFileName,r.oldHeader=e.oldHeader,r.newHeader=e.newHeader):(r.oldFileName=n.oldFileName||e.oldFileName,r.newFileName=n.newFileName||e.newFileName,r.oldHeader=n.oldHeader||e.oldHeader,r.newHeader=n.newHeader||e.newHeader)),r.hunks=[];for(var i=0,o=0,l=0,s=0;i<e.hunks.length||o<n.hunks.length;){var a,u=e.hunks[i]||{oldStart:1/0},d=n.hunks[o]||{oldStart:1/0};O(u,d)?(r.hunks.push(H(u,l)),i++,s+=u.newLines-u.oldLines):O(d,u)?(r.hunks.push(H(d,s)),o++,l+=d.newLines-d.oldLines):(function(e,n,t,r,i){var o,l,s={offset:n,lines:t,index:0},a={offset:r,lines:i,index:0};z(e,s,a),z(e,a,s);for(;s.index<s.lines.length&&a.index<a.lines.length;){var u=s.lines[s.index],d=a.lines[a.index];"-"!==u[0]&&"+"!==u[0]||"-"!==d[0]&&"+"!==d[0]?"+"===u[0]&&" "===d[0]?(o=e.lines).push.apply(o,x(M(s))):"+"===d[0]&&" "===u[0]?(l=e.lines).push.apply(l,x(M(a))):"-"===u[0]&&" "===d[0]?A(e,s,a):"-"===d[0]&&" "===u[0]?A(e,a,s,!0):u===d?(e.lines.push(u),s.index++,a.index++):E(e,M(s),M(a)):function(e,n,t){var r,i,o,l=M(n),s=M(t);if(D(l)&&D(s)){if(k(l,s)&&I(t,l,l.length-s.length))return(r=e.lines).push.apply(r,x(l));if(k(s,l)&&I(n,s,s.length-l.length))return(i=e.lines).push.apply(i,x(s))}else if(function(e,n){return e.length===n.length&&k(e,n)}(l,s))return(o=e.lines).push.apply(o,x(l));E(e,l,s)}(e,s,a)}T(e,s),T(e,a),F(e)}(a={oldStart:Math.min(u.oldStart,d.oldStart),oldLines:0,newStart:Math.min(u.newStart+l,d.oldStart+s),newLines:0,lines:[]},u.oldStart,u.lines,d.oldStart,d.lines),o++,i++,r.hunks.push(a))}return r},e.parsePatch=C,e.reversePatch=function e(n){return Array.isArray(n)?n.map(e).reverse():c(c({},n),{},{oldFileName:n.newFileName,oldHeader:n.newHeader,newFileName:n.oldFileName,newHeader:n.oldHeader,hunks:n.hunks.map(function(e){return{oldLines:e.newLines,oldStart:e.newStart,newLines:e.oldLines,newStart:e.oldStart,linedelimiters:e.linedelimiters,lines:e.lines.map(function(e){return e.startsWith("-")?"+".concat(e.slice(1)):e.startsWith("+")?"-".concat(e.slice(1)):e})}})})},e.structuredPatch=y,Object.defineProperty(e,"__esModule",{value:!0})});
+</script>
+<script>
+const byId = id => document.getElementById(id);
+const original = byId('original'), revision = byId('revision'), result = byId('result');
+function render() {
+  const lines = text => text ? text.split('\n') : [];
+  const before = lines(original.value), after = lines(revision.value);
+  const parts = Diff.diffArrays(before, after, {timeout: 200}) ||
+    [{removed:true,value:before},{added:true,value:after}];
+  const columns = ['原文','修正版'].map(label => {
+    const column = document.createElement('div');
+    column.className = 'proof';
+    column.setAttribute('aria-label', label);
+    return column;
+  });
+  const started = [false, false];
+  function begin(side) {
+    if (started[side]) columns[side].append('\n');
+    started[side] = true;
+  }
+  let count = 0, removed = [], added = [];
+  function flush() {
+    if (!removed.length && !added.length) return;
+    for (let i = 0; i < Math.max(removed.length, added.length); i++) {
+      if (i < removed.length) begin(0);
+      if (i < added.length) begin(1);
+      const left = removed[i] ?? '', right = added[i] ?? '';
+      const edits = Diff.diffChars(left, right, {timeout: 100}) ||
+        [{removed:true,value:left},{added:true,value:right}];
+      for (const edit of edits) {
+        if (!edit.removed && !edit.added) {
+          columns.forEach(column => column.append(edit.value));
+        } else if (edit.value) {
+          const mark = document.createElement(edit.added ? 'ins' : 'del');
+          mark.textContent = edit.value;
+          columns[Number(!!edit.added)].append(mark);
+        }
+      }
+    }
+    count += Math.max(removed.length, added.length);
+    removed = []; added = [];
+  }
+  for (const part of parts) {
+    if (part.removed) removed = part.value;
+    else if (part.added) added = part.value;
+    else {
+      flush();
+      if (!byId('only').checked && part.value.length) {
+        columns.forEach((column, side) => {
+          begin(side);
+          column.append(part.value.join('\n'));
+        });
+      }
+    }
+  }
+  flush();
+  result.replaceChildren(...columns);
+  byId('status').textContent = count ? '変更 ' + count + ' 行' : '差分なし';
+  byId('start').disabled = original.value === revision.value;
+}
+const theme = byId('theme');
+const themeKey = 'mojikurabe.theme';
+try {
+  if (localStorage.getItem(themeKey) === 'board') {
+    theme.value = 'board';
+    document.body.dataset.theme = 'board';
+  }
+} catch { /* Storage can be disabled for local files. */ }
+theme.onchange = () => {
+  document.body.dataset.theme = theme.value;
+  try { localStorage.setItem(themeKey, theme.value); } catch { /* Session-only selection. */ }
+};
+let timer;
+for (const field of [original, revision]) field.oninput = () => {
+  clearTimeout(timer); timer = setTimeout(render, 120);
+};
+byId('start').onclick = () => {
+  if (revision.value && !confirm('右の修正版を原文で上書きしますか？')) return;
+  revision.value = original.value; render(); revision.focus();
+};
+byId('only').onchange = render;
+byId('save').onclick = () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([revision.value], {type:'text/plain;charset=utf-8'}));
+  link.download = '修正版.txt'; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+render();
+</script>
+</html>
