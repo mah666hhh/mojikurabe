@@ -6,7 +6,7 @@ https://mojikurabe.pages.dev/
 
 ## 入力した文章の扱い
 
-差分の計算はブラウザの中だけで行い、文章を外部に送信しません。`site/index.html` の Content Security Policy で `connect-src 'none'` を指定しているので、ページから外部への通信はできません。
+差分の計算はブラウザの中だけで行い、文章を外部に送信しません。閲覧数を数えるために Cloudflare Web Analytics のスクリプトを読み込んでいます。`site/index.html` の Content Security Policy で、外部への通信は `cloudflareinsights.com` だけに絞っています。
 
 ## ファイル
 

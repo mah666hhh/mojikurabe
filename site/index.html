@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'unsafe-inline'; connect-src https://cloudflareinsights.com; img-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>文字くらべ｜文章の差分を左右で比較</title>
 <meta name="description" content="原文と修正版を左右に並べ、削除した文字をオレンジ、追加した文字を緑で表示する校正ツールです。入力した文章はブラウザの中だけで比べ、外部には送信しません。">
@@ -119,7 +119,7 @@ body[data-theme="windows"] ::-webkit-scrollbar-corner { background:var(--face); 
 </style>
 <body data-theme="windows">
 <main>
-<header><h1>文字くらべ</h1><small>ローカル処理 · データ送信なし · <a href="https://github.com/mah666hhh/mojikurabe" target="_blank" rel="noopener">ソースコード（GitHub）</a></small><label class="theme-label" for="theme">テーマ<select id="theme"><option value="windows" selected>1996年・Windows風</option><option value="board">1976年・編集部の割付台</option></select></label></header>
+<header><h1>文字くらべ</h1><small>ローカル処理 · 文章は送信なし · <a href="https://github.com/mah666hhh/mojikurabe" target="_blank" rel="noopener">ソースコード（GitHub）</a></small><label class="theme-label" for="theme">テーマ<select id="theme"><option value="windows" selected>1996年・Windows風</option><option value="board">1976年・編集部の割付台</option></select></label></header>
 <div class="grid">
 <div class="editor"><label for="original">原文</label><textarea id="original" placeholder="訂正したい文章を貼り付け" spellcheck="false"></textarea></div>
 <div class="editor"><label for="revision">修正版</label><textarea id="revision" placeholder="ここで文章を修正" spellcheck="false"></textarea></div>
@@ -248,4 +248,5 @@ byId('save').onclick = () => {
 };
 render();
 </script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "f70a88333d3442938da53653e667ac86"}'></script><!-- End Cloudflare Web Analytics -->
 </html>
