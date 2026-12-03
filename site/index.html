@@ -68,6 +68,12 @@ del { text-decoration-color: #793b34; text-decoration-thickness: 2px; }
 header small a { color:inherit; text-underline-offset:2px; }
 header small a:hover { text-decoration-thickness:2px; opacity:.8; }
 .theme-label { display:flex; align-items:center; gap:8px; font:inherit; }
+.lang a[aria-current] { font-weight:bold; text-decoration:none; }
+.toggles { display:inline-flex; align-items:center; gap:14px; flex-wrap:wrap; }
+#counts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(8px,2vw,24px); font-size:14px; color:#515f56; }
+#counts > div { padding:6px 12px 0; min-width:0; }
+body[data-mono] .proof del, body[data-mono] .legend del { color:#222; background:#d4d4d4; text-decoration:line-through solid #222 1px; }
+body[data-mono] .proof ins, body[data-mono] .legend ins { color:#fff; background:#111; text-decoration:none; }
 #theme { padding:5px; font:inherit; color:#202820; background:white; }
 body[data-theme="windows"] { --paper:white; --ink:#151515; background:#008080; }
 body[data-theme="windows"] main { background:#c0c0c0; margin:12px auto; border:3px outset #ddd; }
@@ -110,10 +116,11 @@ body[data-theme="windows"] button:disabled { opacity:1; color:var(--shadow); tex
 body[data-theme="windows"] section { margin:0 3px 3px; }
 body[data-theme="windows"] .bar { border:0; padding:2px 4px; }
 body[data-theme="windows"] .bar h2 { font-size:14px; font-weight:bold; margin:0; }
+body[data-theme="windows"] #counts { color:#000; font-size:13px; }
 body[data-theme="windows"] #status { box-shadow:inset 1px 1px var(--shadow), inset -1px -1px var(--hi); padding:1px 8px; color:#000; min-width:9em; }
 body[data-theme="windows"] .bar label { font-size:13px !important; display:flex; align-items:center; gap:5px; }
-body[data-theme="windows"] #only { appearance:none; -webkit-appearance:none; width:13px; height:13px; margin:0; background:white; box-shadow:var(--sunken); display:grid; place-items:center; }
-body[data-theme="windows"] #only:checked::before { content:"✓"; font:bold 11px/1 sans-serif; color:#000; }
+body[data-theme="windows"] :is(#only,#mono) { appearance:none; -webkit-appearance:none; width:13px; height:13px; margin:0; background:white; box-shadow:var(--sunken); display:grid; place-items:center; }
+body[data-theme="windows"] :is(#only,#mono):checked::before { content:"✓"; font:bold 11px/1 sans-serif; color:#000; }
 body[data-theme="windows"] #result .proof { font:16px/1.8 system-ui,sans-serif; }
 body[data-theme="windows"] ::-webkit-scrollbar { width:16px; height:16px; }
 body[data-theme="windows"] ::-webkit-scrollbar-track { background: repeating-conic-gradient(var(--face) 0 25%, white 0 50%) 0 0/2px 2px; }
@@ -122,13 +129,13 @@ body[data-theme="windows"] ::-webkit-scrollbar-corner { background:var(--face); 
 </style>
 <body data-theme="windows">
 <main>
-<header><h1>文字くらべ</h1><small>ローカル処理 · 文章は送信なし · <a href="https://github.com/mah666hhh/mojikurabe" target="_blank" rel="noopener">ソースコード（GitHub）</a></small><label class="theme-label" for="theme">テーマ<select id="theme"><option value="windows" selected>1996年・Windows風</option><option value="board">1976年・編集部の割付台</option></select></label></header>
+<header><h1 id="name">文字くらべ</h1><small><span id="local">ローカル処理 · 文章は送信なし</span> · <a id="source" href="https://github.com/mah666hhh/mojikurabe" target="_blank" rel="noopener">ソースコード（GitHub）</a> · <span class="lang"><a id="lang-en" href="?lang=en" lang="en">English</a> | <a id="lang-ja" href="./" lang="ja" aria-current="true">日本語</a></span></small><label class="theme-label" for="theme"><span id="themeText">テーマ</span><select id="theme"><option id="optWindows" value="windows" selected>1996年・Windows風</option><option id="optBoard" value="board">1976年・編集部の割付台</option></select></label></header>
 <div class="grid">
-<div class="editor"><label for="original">原文</label><textarea id="original" placeholder="訂正したい文章を貼り付け" spellcheck="false"></textarea></div>
-<div class="editor"><label for="revision">修正版</label><textarea id="revision" placeholder="ここで文章を修正" spellcheck="false"></textarea></div>
+<div class="editor"><label for="original" id="labelOriginal">原文</label><textarea id="original" placeholder="訂正したい文章を貼り付け" spellcheck="false"></textarea></div>
+<div class="editor"><label for="revision" id="labelRevision">修正版</label><textarea id="revision" placeholder="ここで文章を修正" spellcheck="false"></textarea></div>
 </div>
 <div class="actions"><button id="start">原文を右にコピー</button><button class="primary" id="save">修正版を保存</button></div>
-<section><div class="bar"><div class="diff-heading"><h2>差分</h2><span class="legend" role="group" aria-label="差分の凡例"><del>削除</del><ins>追加</ins></span></div><output id="status" aria-live="polite"></output><label style="font-size:14px"><input id="only" type="checkbox"> 変更行だけ表示</label></div><div id="result"></div></section>
+<section><div class="bar"><div class="diff-heading"><h2 id="diffTitle">差分</h2><span class="legend" id="legend" role="group" aria-label="差分の凡例"><del id="legendDel">削除</del><ins id="legendIns">追加</ins></span></div><output id="status" aria-live="polite"></output><span class="toggles"><label style="font-size:14px"><input id="only" type="checkbox"> <span id="onlyText">変更行だけ表示</span></label><label style="font-size:14px"><input id="mono" type="checkbox"> <span id="monoText">モノクロ</span></label></span></div><div id="result"></div><div id="counts"><div id="countOriginal"></div><div id="countRevision"></div></div></section>
 </main>
 <script>
 /* jsdiff
@@ -167,6 +174,47 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 <script>
 const byId = id => document.getElementById(id);
 const original = byId('original'), revision = byId('revision'), result = byId('result');
+// 画面の言葉。?lang=en か、前に選んだ言葉（localStorage）で英語にする
+const WORDS = {
+  ja: { title:'文字くらべ｜文章の差分を左右で比較', name:'文字くらべ', local:'ローカル処理 · 文章は送信なし', source:'ソースコード（GitHub）',
+    theme:'テーマ', optWindows:'1996年・Windows風', optBoard:'1976年・編集部の割付台', original:'原文', revision:'修正版',
+    phOriginal:'訂正したい文章を貼り付け', phRevision:'ここで文章を修正', start:'原文を右にコピー', save:'修正版を保存',
+    diff:'差分', legend:'差分の凡例', del:'削除', ins:'追加', only:'変更行だけ表示', mono:'モノクロ',
+    changed: n => '変更 ' + n + ' 行', same:'差分なし', overwrite:'右の修正版を原文で上書きしますか？', file:'修正版.txt',
+    counts: c => '文字数 ' + c.chars + '・空白数 ' + c.spaces + '・改行数 ' + c.breaks + '・単語数 ' + c.words },
+  en: { title:'Mojikurabe | Compare two texts side by side', name:'Mojikurabe', local:'Runs in your browser · Your text is not sent anywhere', source:'Source code (GitHub)',
+    theme:'Theme', optWindows:'1996 · Windows style', optBoard:'1976 · Paste-up board', original:'Original', revision:'Revised',
+    phOriginal:'Paste the text you want to revise', phRevision:'Edit the text here', start:'Copy original to the right', save:'Save revised text',
+    diff:'Diff', legend:'Diff legend', del:'Deleted', ins:'Added', only:'Changed lines only', mono:'Monochrome',
+    changed: n => n + (n === 1 ? ' changed line' : ' changed lines'), same:'No differences', overwrite:'Overwrite the revised text on the right with the original?', file:'revised.txt',
+    counts: c => 'Characters ' + c.chars + ' · Spaces ' + c.spaces + ' · Line breaks ' + c.breaks + ' · Words ' + c.words }
+};
+let lang = 'ja';
+const langKey = 'mojikurabe.lang';
+try {
+  const asked = typeof location === 'object' && new URLSearchParams(location.search).get('lang');
+  if (asked === 'en' || asked === 'ja') lang = asked;
+  else if (localStorage.getItem(langKey) === 'en') lang = 'en';
+} catch { /* 保存を使えない所では日本語で始める */ }
+// difff と同じ数え方: 空白は改行以外の空白（全角・タブも）、文字数は空白と改行を除いた数、単語は空白と改行で区切った数
+function count(text) {
+  const spaces = (text.match(/[^\S\n]/g) || []).length, breaks = (text.match(/\n/g) || []).length;
+  return { chars: [...text].length - spaces - breaks, spaces, breaks, words: text.split(/\s+/).filter(Boolean).length };
+}
+function applyLang() {
+  const w = WORDS[lang];
+  document.title = w.title;
+  if (document.documentElement) document.documentElement.lang = lang;
+  for (const [id, key] of [['name','name'],['local','local'],['source','source'],['themeText','theme'],['optWindows','optWindows'],['optBoard','optBoard'],
+    ['labelOriginal','original'],['labelRevision','revision'],['start','start'],['save','save'],['diffTitle','diff'],['legendDel','del'],['legendIns','ins'],
+    ['onlyText','only'],['monoText','mono']]) byId(id).textContent = w[key];
+  original.placeholder = w.phOriginal; revision.placeholder = w.phRevision;
+  byId('legend').setAttribute('aria-label', w.legend);
+  for (const l of ['en', 'ja']) {
+    const a = byId('lang-' + l);
+    if (l === lang) a.setAttribute('aria-current', 'true'); else if (a.removeAttribute) a.removeAttribute('aria-current');
+  }
+}
 function render() {
   const lines = text => text ? text.split('\n') : [];
   const before = lines(original.value), after = lines(revision.value);
@@ -175,7 +223,7 @@ function render() {
   const columns = ['原文','修正版'].map(label => {
     const column = document.createElement('div');
     column.className = 'proof';
-    column.setAttribute('aria-label', label);
+    column.setAttribute('aria-label', WORDS[lang][label === '原文' ? 'original' : 'revision']);
     return column;
   });
   let rows = 0;
@@ -194,7 +242,7 @@ function render() {
     if (last[side]) last[side].append('\n');
     last[side] = line;
   }
-  let count = 0, removed = [], added = [];
+  let changed = 0, removed = [], added = [];
   function flush() {
     if (!removed.length && !added.length) return;
     for (let i = 0; i < Math.max(removed.length, added.length); i++) {
@@ -214,7 +262,7 @@ function render() {
         }
       }
     }
-    count += Math.max(removed.length, added.length);
+    changed += Math.max(removed.length, added.length);
     removed = []; added = [];
   }
   for (const part of parts) {
@@ -230,7 +278,9 @@ function render() {
   flush();
   columns.forEach(column => column.style.setProperty('--rows', Math.max(rows, 1)));
   result.replaceChildren(...columns);
-  byId('status').textContent = count ? '変更 ' + count + ' 行' : '差分なし';
+  byId('status').textContent = changed ? WORDS[lang].changed(changed) : WORDS[lang].same;
+  byId('countOriginal').textContent = WORDS[lang].counts(count(original.value));
+  byId('countRevision').textContent = WORDS[lang].counts(count(revision.value));
   byId('start').disabled = original.value === revision.value;
 }
 const theme = byId('theme');
@@ -250,14 +300,25 @@ for (const field of [original, revision]) field.oninput = () => {
   clearTimeout(timer); timer = setTimeout(render, 120);
 };
 byId('start').onclick = () => {
-  if (revision.value && !confirm('右の修正版を原文で上書きしますか？')) return;
+  if (revision.value && !confirm(WORDS[lang].overwrite)) return;
   revision.value = original.value; render(); revision.focus();
 };
 byId('only').onchange = render;
+const mono = byId('mono'), monoKey = 'mojikurabe.mono';
+function applyMono() { if (mono.checked) document.body.dataset.mono = '1'; else delete document.body.dataset.mono; }
+try { mono.checked = localStorage.getItem(monoKey) === '1'; } catch { /* その場だけの切り替え */ }
+if (document.body) applyMono();
+mono.onchange = () => { applyMono(); try { localStorage.setItem(monoKey, mono.checked ? '1' : '0'); } catch { /* その場だけの切り替え */ } };
+for (const l of ['en', 'ja']) byId('lang-' + l).onclick = event => {
+  if (event && event.preventDefault) event.preventDefault();
+  lang = l; applyLang(); render();
+  try { localStorage.setItem(langKey, l); history.replaceState(null, '', l === 'en' ? '?lang=en' : location.pathname); } catch { /* その場だけの切り替え */ }
+};
+applyLang();
 byId('save').onclick = () => {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([revision.value], {type:'text/plain;charset=utf-8'}));
-  link.download = '修正版.txt'; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  link.download = WORDS[lang].file; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
 render();
 </script>
