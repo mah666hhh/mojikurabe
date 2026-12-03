@@ -55,6 +55,9 @@ button { border-radius: 1px; border-color: var(--rule); background: var(--paper)
 del { text-decoration-color: #793b34; text-decoration-thickness: 2px; }
 #result { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(8px,2vw,24px); }
 .proof { padding:12px; min-width:0; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.8; }
+#result { row-gap:0; }
+.proof { display:grid; grid-template-rows:subgrid; grid-row:1 / span var(--rows,1); row-gap:0; }
+.proof .line { min-width:0; min-height:1.8em; }
 .proof + .proof { border-left:1px solid #c6cec3; }
 .proof del, .legend del { color:#41170b; background:#ffb58e; text-decoration:line-through solid #89300d 1px; }
 .proof ins, .legend ins { color:#062f28; background:#81dbb9; text-decoration:underline solid #075645 2px; text-underline-offset:2px; }
@@ -175,27 +178,39 @@ function render() {
     column.setAttribute('aria-label', label);
     return column;
   });
-  const started = [false, false];
-  function begin(side) {
-    if (started[side]) columns[side].append('\n');
-    started[side] = true;
+  let rows = 0;
+  const last = [null, null];
+  function pair() {
+    rows++;
+    return columns.map(column => {
+      const line = document.createElement('div');
+      line.className = 'line';
+      column.append(line);
+      return line;
+    });
+  }
+  // その側に本当にある行だけ、前の行の終わりに改行を入れる（箱の文字が元の文と同じになる。相手側だけにある行の空きには入れない）
+  function begin(side, line) {
+    if (last[side]) last[side].append('\n');
+    last[side] = line;
   }
   let count = 0, removed = [], added = [];
   function flush() {
     if (!removed.length && !added.length) return;
     for (let i = 0; i < Math.max(removed.length, added.length); i++) {
-      if (i < removed.length) begin(0);
-      if (i < added.length) begin(1);
+      const cells = pair();
+      if (i < removed.length) begin(0, cells[0]);
+      if (i < added.length) begin(1, cells[1]);
       const left = removed[i] ?? '', right = added[i] ?? '';
       const edits = Diff.diffChars(left, right, {timeout: 100}) ||
         [{removed:true,value:left},{added:true,value:right}];
       for (const edit of edits) {
         if (!edit.removed && !edit.added) {
-          columns.forEach(column => column.append(edit.value));
+          cells.forEach(cell => cell.append(edit.value));
         } else if (edit.value) {
           const mark = document.createElement(edit.added ? 'ins' : 'del');
           mark.textContent = edit.value;
-          columns[Number(!!edit.added)].append(mark);
+          cells[Number(!!edit.added)].append(mark);
         }
       }
     }
@@ -207,15 +222,13 @@ function render() {
     else if (part.added) added = part.value;
     else {
       flush();
-      if (!byId('only').checked && part.value.length) {
-        columns.forEach((column, side) => {
-          begin(side);
-          column.append(part.value.join('\n'));
-        });
+      if (!byId('only').checked) {
+        for (const value of part.value) pair().forEach((cell, side) => { begin(side, cell); cell.append(value); });
       }
     }
   }
   flush();
+  columns.forEach(column => column.style.setProperty('--rows', Math.max(rows, 1)));
   result.replaceChildren(...columns);
   byId('status').textContent = count ? '変更 ' + count + ' 行' : '差分なし';
   byId('start').disabled = original.value === revision.value;

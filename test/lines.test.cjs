@@ -11,6 +11,7 @@ class Element {
   set textContent(text) { this.children = [text]; }
   get textContent() { return this.children.map(n => typeof n === 'string' ? n : n.textContent).join(''); }
   setAttribute() {}
+  get style() { return this._style ??= { setProperty() {} }; }
 }
 const fields = new Map();
 const document = {
@@ -31,5 +32,19 @@ vm.runInContext('render()', context);
 const [before, after] = fields.get('result').children;
 for (const [column, expected, tag] of [[before,left,'del'],[after,right,'ins']]) {
   assert.equal(column.textContent, expected);
-  assert.equal(column.children.filter(n => n.tag === tag).map(n => n.textContent).join(''), expected.replaceAll('\n',''));
+  const marks = column.children.flatMap(line => line.children.filter(n => n.tag === tag));
+  assert.equal(marks.map(n => n.textContent).join(''), expected.replaceAll('\n',''));
 }
+// 左と右は同じ数の段を持つ（行の頭が左右でそろう）。短い側の余りの段は空で、改行も入らない
+assert.equal(before.children.length, 4);
+assert.equal(after.children.length, 4);
+assert.deepEqual(before.children.slice(2).map(line => line.textContent), ['', '']);
+// 変わらない行と空行は、左右の同じ段に入る
+fields.get('original').value = 'あ\n\nい';
+fields.get('revision').value = 'あ\n\nいう';
+vm.runInContext('render()', context);
+const [b2, a2] = fields.get('result').children;
+assert.equal(b2.textContent, 'あ\n\nい');
+assert.equal(a2.textContent, 'あ\n\nいう');
+assert.deepEqual(b2.children.map(line => line.textContent), ['あ\n', '\n', 'い']);
+assert.equal(a2.children.length, 3);
